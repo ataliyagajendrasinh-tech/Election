@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Election Tracker - Competitor Analysis</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        .header { text-align: center; margin-bottom: 10px; }
+        .header h2 { margin: 0; color: #1a73e8; font-size: 22px; }
+        .header p { margin: 5px 0; color: #5f6368; font-size: 13px; font-weight: bold; }
+        
+        .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .btn { border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; color: white; }
+        .stats-btn { background: #3498db; }
+        .export-btn { background: #27ae60; }
+        
+        .input-box { display: flex; gap: 5px; margin-bottom: 10px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 8px; outline: none; font-size: 16px; }
+        .add-btn { background: #8e44ad; color: white; border: none; padding: 0 15px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        
+        .voter-list { max-height: 400px; overflow-y: auto; border-top: 1px solid #eee; }
+        .voter-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+        .voter-info { flex: 1; }
+        .voter-count-tag { font-size: 11px; background: #eee; padding: 2px 5px; border-radius: 4px; margin-left: 5px; }
+        
+        .options { display: flex; gap: 8px; align-items: center; }
+        .status-circle { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+        .selected-confirm { background: #d4edda; border-color: #28a745; }
+        .selected-confuse { background: #fff3cd; border-color: #ffc107; }
+        .selected-no { background: #f8d7da; border-color: #dc3545; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 15px; text-align: center; width: 90%; max-width: 380px; }
+        
+        .number-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+        .num-btn { padding: 10px; border: 1px solid #ddd; border-radius: 8px; cursor: pointer; font-weight: bold; background: #f8f9fa; }
+        
+        .comp-btn { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #ddd; cursor: pointer; font-weight: bold; text-align: left; }
+        
+        .analysis-row { display: flex; justify-content: space-between; padding: 10px; margin: 3px 0; border-radius: 8px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h2>મતદાર ડેટા ટ્રેકર</h2>
+            <p>Created with ❤️ by Gajendrasinh Ataliya</p>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn stats-btn" onclick="openAnalysis()">📊 એનાલિસિસ</button>
+            <button class="btn export-btn" onclick="exportToExcel()">📥 ડાઉનલોડ CSV</button>
+        </div>
+
+        <div class="input-box">
+            <input type="text" id="voterName" placeholder="નામ ઉમેરો...">
+            <button class="add-btn" onclick="addVoter()">+</button>
+        </div>
+
+        <div class="input-box">
+            <input type="text" id="searchInput" onkeyup="searchVoter()" placeholder="🔍 નામ શોધો...">
+        </div>
+
+        <div id="voterList" class="voter-list"></div>
+    </div>
+
+    <div id="numberModal" class="modal">
+        <div class="modal-content">
+            <h4 id="numTitle">વોટની સંખ્યા</h4>
+            <div class="number-grid">
+                <button class="num-btn" onclick="handleNumber(1)">1</button>
+                <button class="num-btn" onclick="handleNumber(2)">2</button>
+                <button class="num-btn" onclick="handleNumber(3)">3</button>
+                <button class="num-btn" onclick="handleNumber(4)">4</button>
+                <button class="num-btn" onclick="handleNumber(5)">5</button>
+                <button class="num-btn" onclick="handleNumber(6)">6</button>
+                <button class="num-btn" onclick="handleNumber(7)">7</button>
+                <button class="num-btn" onclick="handleNumber(8)">8</button>
+                <button class="num-btn" onclick="handleNumber(9)">9</button>
+                <button class="num-btn" onclick="handleNumber(10)">10</button>
+            </div>
+            <button class="btn" style="background:#95a5a6; margin-top:15px; width:100%" onclick="closeModal('numberModal')">રદ કરો</button>
+        </div>
+    </div>
+
+    <div id="compModal" class="modal">
+        <div class="modal-content">
+            <h4>આ વોટ કોને મળશે?</h4>
+            <button class="comp-btn" onclick="assignToComp('Opponent A')">👤 ઉમેદવાર A</button>
+            <button class="comp-btn" onclick="assignToComp('Opponent B')">👤 ઉમેદવાર B</button>
+            <button class="comp-btn" onclick="assignToComp('Opponent C')">👤 ઉમેદવાર C</button>
+            <button class="comp-btn" style="background:#ecf0f1" onclick="assignToComp('Unknown')">ખબર નથી</button>
+        </div>
+    </div>
+
+    <div id="analysisModal" class="modal">
+        <div class="modal-content">
+            <h3>📊 ચૂંટણી એનાલિસિસ</h3>
+            <div class="analysis-row" style="background: #27ae60; color: white;"><span>મારા Confirm વોટ (✅)</span> <span id="myConfirm">0</span></div>
+            <div class="analysis-row" style="background: #f1c40f; color: black;"><span>મારા Confuse વોટ (❓)</span> <span id="myConfuse">0</span></div>
+            <hr>
+            <p><b>સામેના ઉમેદવારોના અંદાજિત વોટ:</b></p>
+            <div class="analysis-row" style="background: #e74c3c; color: white;"><span>ઉમેદવાર A</span> <span id="compA">0</span></div>
+            <div class="analysis-row" style="background: #e67e22; color: white;"><span>ઉમેદવાર B</span> <span id="compB">0</span></div>
+            <div class="analysis-row" style="background: #95a5a6; color: white;"><span>ઉમેદવાર C</span> <span id="compC">0</span></div>
+            <div class="analysis-row" style="background: #34495e; color: white; margin-top:10px;"><span>કુલ થયેલ સર્વે વોટ</span> <span id="totalV">0</span></div>
+            <br>
+            <button class="btn stats-btn" style="width: 100%;" onclick="closeModal('analysisModal')">બંધ કરો</button>
+        </div>
+    </div>
+
+    <script>
+        let voters = JSON.parse(localStorage.getItem('voterDB_v3')) || [];
+        let curIdx = null, curStat = '', curCount = 0;
+
+        function renderVoters(data = voters) {
+            const list = document.getElementById('voterList');
+            list.innerHTML = '';
+            data.forEach((v) => {
+                const i = voters.indexOf(v);
+                list.innerHTML += `
+                    <div class="voter-item">
+                        <div class="voter-info">
+                            <strong>${v.name}</strong>
+                            ${v.count > 0 ? `<span class="voter-count-tag">${v.count} વોટ ${v.to ? '-> '+v.to : ''}</span>` : ''}
+                        </div>
+                        <div class="options">
+                            <div class="status-circle ${v.status === 'confirm' ? 'selected-confirm' : ''}" onclick="startFlow(${i}, 'confirm')">✅</div>
+                            <div class="status-circle ${v.status === 'confuse' ? 'selected-confuse' : ''}" onclick="startFlow(${i}, 'confuse')">❓</div>
+                            <div class="status-circle ${v.status === 'no' ? 'selected-no' : ''}" onclick="startFlow(${i}, 'no')">❌</div>
+                            <button style="border:none; background:none; cursor:pointer;" onclick="deleteVoter(${i})">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addVoter() {
+            const input = document.getElementById('voterName');
+            if (input.value.trim() === '') return;
+            voters.unshift({ name: input.value.trim(), status: '', count: 0, to: '' });
+            input.value = '';
+            save();
+        }
+
+        function startFlow(i, stat) {
+            curIdx = i; curStat = stat;
+            document.getElementById('numberModal').style.display = 'flex';
+        }
+
+        function handleNumber(num) {
+            curCount = num;
+            closeModal('numberModal');
+            if (curStat === 'no') {
+                document.getElementById('compModal').style.display = 'flex';
+            } else {
+                voters[curIdx].status = curStat;
+                voters[curIdx].count = num;
+                voters[curIdx].to = 'Me';
+                save();
+            }
+        }
+
+        function assignToComp(compName) {
+            voters[curIdx].status = 'no';
+            voters[curIdx].count = curCount;
+            voters[curIdx].to = compName;
+            closeModal('compModal');
+            save();
+        }
+
+        function openAnalysis() {
+            let res = { me: 0, conf: 0, a: 0, b: 0, c: 0 };
+            voters.forEach(v => {
+                if (v.status === 'confirm') res.me += v.count;
+                if (v.status === 'confuse') res.conf += v.count;
+                if (v.status === 'no') {
+                    if (v.to === 'Opponent A') res.a += v.count;
+                    if (v.to === 'Opponent B') res.b += v.count;
+                    if (v.to === 'Opponent C') res.c += v.count;
+                }
+            });
+            document.getElementById('myConfirm').innerText = res.me;
+            document.getElementById('myConfuse').innerText = res.conf;
+            document.getElementById('compA').innerText = res.a;
+            document.getElementById('compB').innerText = res.b;
+            document.getElementById('compC').innerText = res.c;
+            document.getElementById('totalV').innerText = res.me + res.conf + res.a + res.b + res.c;
+            document.getElementById('analysisModal').style.display = 'flex';
+        }
+
+        function searchVoter() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            renderVoters(voters.filter(v => v.name.toLowerCase().includes(term)));
+        }
+
+        function save() {
+            localStorage.setItem('voterDB_v3', JSON.stringify(voters));
+            renderVoters();
+        }
+
+        function deleteVoter(i) { if(confirm("કાઢી નાખવું છે?")) { voters.splice(i, 1); save(); } }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        function exportToExcel() {
+            let csv = "Name,Status,Count,GoesTo\n";
+            voters.forEach(v => { csv += `${v.name},${v.status},${v.count},${v.to}\n`; });
+            const link = document.createElement("a");
+            link.href = encodeURI("data:text/csv;charset=utf-8," + csv);
+            link.download = "Election_Analysis_Report.csv";
+            link.click();
+        }
+
+        renderVoters();
+    </script>
+</body>
+</html>
